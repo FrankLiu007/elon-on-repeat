@@ -147,7 +147,12 @@ export function TrackPicker({
     <div className="picker">
       <header className="picker__head">
         <div className="picker__head-row">
-          <h1>Elon on Repeat</h1>
+          <div className="picker__brand">
+            {/* 完整 logo 缩小显示 —— 图标就是这张图栅格化出来的（npm run icons），
+                这里只是按显示尺寸再缩一次，不裁切、不改构图 */}
+            <img className="picker__brand-mark" src="icons/logo-mark.png" alt="" width={72} height={72} />
+            <h1>Elon on Repeat</h1>
+          </div>
           <div className="picker__head-actions">
             <button
               type="button"

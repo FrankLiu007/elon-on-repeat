@@ -490,7 +490,7 @@ Updates use the `prompt` strategy: a new version downloads and waits instead of 
 npm run icons
 ```
 
-Rasterizes every size from one inline SVG in `scripts/make-icons.mjs` (a repeat arrow, matching the single-sentence-loop core interaction). Change the color or shape in that one function.
+Rasterizes every size from `assets/logo-source.png` (the illustrated logo — portrait, loop arrow, rocket, wordmark). The script only scales, pads and encodes: output PNGs keep a transparent background and the logo's own silhouette, so shape and edge treatment live in CSS (`.picker__brand-mark` uses a radial mask to feather it into the page). Change the framing or padding in that one file; change the shape in the stylesheet.
 
 ### Mobile adaptation
 

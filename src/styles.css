@@ -750,6 +750,34 @@ audio {
   letter-spacing: -0.02em;
 }
 
+/* 标志 + 标题一行 */
+.picker__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.picker__brand h1 {
+  margin: 0;
+}
+
+/**
+ * 头部标志：完整 logo 缩小显示。
+ *
+ * 图标就是这张图栅格化出来的（npm run icons），这里只是按显示尺寸再缩一次 ——
+ * 不裁切、不改构图。
+ *
+ * 72px 是这张图还认得出字标的底线；不加 border-radius / mask，
+ * logo 本来就是个不规则剪影，套形状等于给它强加一个不属于它的轮廓。
+ */
+.picker__brand-mark {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
 /* 标题和主题按钮一行 */
 .picker__head-row {
   display: flex;

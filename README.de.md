@@ -447,7 +447,7 @@ Alle Zugriffe laufen über `src/storage.ts`, das Präfix ist dort zentralisiert 
 - Die Pipeline hängt von der Seitenstruktur von Elon Musk Archive ab; ändert sich deren DOM, bricht das Parsing von `parsePage` und das Skript bricht mit Fehler ab, statt halbfertige Daten zu erzeugen.
 - Bei einigen langen Videos haben die Übersetzungsseiten ein oder zwei Blöcke weniger als die englische Seite; diese Blöcke bleiben in der jeweiligen Sprache leer.
 - Manche Einträge **haben auf der Quellseite keine Übersetzung**; deren Umschaltleiste zeigt nur `EN`.
-- In `package.json` verweist `npm run icons` auf `scripts/make-icons.mjs`, das noch nicht implementiert ist — derzeit unbrauchbar.
+- Die Icons werden mit `npm run icons` aus `assets/logo-source.png` nach `public/icons/` erzeugt. Das Ausgangsbild liegt außerhalb von `public/` und landet daher weder in `dist/` noch im Precache des Service Workers.
 
 ---
 

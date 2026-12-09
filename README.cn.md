@@ -489,7 +489,7 @@ elon-on-repeat/
 - 管线依赖 Elon Musk Archive 的页面结构，那边的 DOM 一改，`parsePage` 的解析就会失效，脚本会直接报错而不是产出半成品数据。
 - 少数长视频的译文页会比英文页少一两个块，这些块在对应语言下留空。
 - 部分条目在源站上**没有译文**，这类素材的切换条只会出现 `EN`。
-- `package.json` 里的 `npm run icons` 指向尚未实现的 `scripts/make-icons.mjs`，暂时用不上。
+- 图标由 `npm run icons` 从 `assets/logo-source.png` 生成到 `public/icons/`。主图不在 `public/` 下，所以不会被打进 `dist/`、也不进 Service Worker 预缓存。
 
 ---
 

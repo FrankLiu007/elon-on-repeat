@@ -14,6 +14,12 @@ In einem Satz: **Die Rede wird in Sätze zerlegt; standardmäßig bleibt der Pla
 
 ---
 
+## Warum Elon
+
+Elon ist mein Held — das ist der ehrliche Grund, warum es diesen Player gibt.
+
+Und Englisch zu lernen heißt, wie alles andere zu lernen, im Kern zwei Schritte: **zuerst Inhalte wählen, die man wirklich liebt, dann extrem wiederholen.** Langweiliges Material überlebt die zweite Woche nicht, egal wie gut die Methode ist; und ohne Wiederholung bleibt nichts hängen. Das Material ist deshalb zuerst nach Zuneigung gewählt — Reden, die man ohnehin Wort für Wort verstehen möchte. Der Player tut dann nur das eine, was zählt: extreme Wiederholung billig machen.
+
 ## Warum „Satzschleife“
 
 Das Problem bei langen Reden: Nach einem Durchlauf erinnert man sich an nichts, und beim Zurückspulen landet man nie an der richtigen Stelle.

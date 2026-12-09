@@ -14,6 +14,12 @@ En una frase: **el discurso se corta en frases; por defecto el reproductor se qu
 
 ---
 
+## Por qué Elon
+
+Elon es mi héroe: esa es la razón honesta de que exista este reproductor.
+
+Y aprender inglés, como aprender cualquier cosa, se reduce a dos pasos: **elegir primero un contenido que de verdad ames y luego repetirlo hasta el extremo.** Un material aburrido no aguanta la segunda semana, por buena que sea la técnica; y sin repetición no se queda nada. Por eso el material se elige primero por cariño: discursos que de todos modos querrías entender palabra por palabra. El reproductor solo hace lo único que importa: abaratar la repetición extrema.
+
 ## Por qué «bucle en una frase»
 
 El problema de los discursos largos: tras una sola pasada no recuerdas nada, y al rebobinar nunca caes en el punto correcto.

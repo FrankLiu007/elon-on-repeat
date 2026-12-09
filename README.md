@@ -14,6 +14,12 @@ One-line summary: **Split the speech into sentences; by default the player stays
 
 ---
 
+## Why Elon
+
+Elon is my hero — that's the honest reason this player exists.
+
+And learning English, like learning anything, comes down to two steps: **first pick content you genuinely love, then repeat it to the extreme.** Boring material doesn't survive week two, no matter how good the method is; and without repetition nothing sticks. So the content here is chosen by affection first — talks I'd want to understand word by word anyway. The player then does the only thing that actually matters: it makes extreme repetition cheap.
+
 ## Why "sentence loop"
 
 The problem with listening to long speeches is that after one pass you remember nothing, and rewinding never lands on the right spot.

@@ -14,6 +14,12 @@ En une phrase : **le discours est découpé phrase par phrase ; par défaut le l
 
 ---
 
+## Pourquoi Elon
+
+Elon est mon héros — c'est la raison honnête d'existence de ce lecteur.
+
+Et apprendre l'anglais, comme apprendre n'importe quoi, se résume à deux étapes : **choisir d'abord un contenu que l'on aime vraiment, puis le répéter à l'extrême.** Un contenu ennuyeux ne survit pas à la deuxième semaine, quelle que soit la méthode ; et sans répétition rien ne reste. Le matériel est donc choisi par affection avant tout — des discours que l'on a de toute façon envie de comprendre mot à mot. Le lecteur ne fait qu'une chose : rendre la répétition extrême peu coûteuse.
+
 ## Pourquoi la « boucle sur une phrase »
 
 Le problème des longs discours : après une seule écoute on ne retient rien, et revenir en arrière ne tombe jamais sur la bonne phrase.

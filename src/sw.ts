@@ -73,7 +73,16 @@ cleanupOutdatedCaches()
 // 构建时由 vite-plugin-pwa 注入 dist 里需要预缓存的资源清单（外壳，不含素材）。
 // 注意：这里必须写字面量 `self.__WB_MANIFEST` —— 注入器靠文本匹配找这个标记，
 // 换成 sw.__WB_MANIFEST 之类的写法它会找不到并直接构建失败。
-precacheAndRoute(self.__WB_MANIFEST)
+//
+// 注入的清单本身会有重复项：`globPatterns` 扫到一遍图标，`manifest.icons` 里的那几个
+// 又被插件当作 additionalManifestEntries 追加一遍。vite.config.ts 里的 manifestTransforms
+// 抓不到后者（它跑在追加之前），所以在这里按 url 去重 —— 重复条目会让装 SW 时对同一
+// URL 发两次请求，而且是白发的。
+precacheAndRoute(
+  self.__WB_MANIFEST.filter(
+    (entry, i, all) => all.findIndex((e) => e.url === entry.url) === i,
+  ),
+)
 
 // ---------------------------------------------------------------------------
 // 音频：缓存优先 + 自己切 Range

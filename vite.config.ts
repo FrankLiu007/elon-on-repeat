@@ -58,8 +58,8 @@ export default defineConfig({
         ],
         // 超过这个体积的东西不进 precache —— 兜底，防止哪天漏了上面的 globIgnores
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        // manifest 里的图标插件已经自动算进 precache 了，别再重复加一遍 ——
-        // 重复条目会让 workbox 在装 SW 时对同一 URL 发两次请求
+        // 注意：manifest.icons 里的图标是插件在 transform **之后**追加的额外条目，
+        // 这里去不掉。真正的去重在 src/sw.ts 里做（按 url 去重后再 precacheAndRoute）。
         manifestTransforms: [
           (entries) => {
             const seen = new Set<string>()

@@ -1,0 +1,23 @@
+{
+  "generatedAt": "2026-12-08T05:19:03.008Z",
+  "entries": [
+    {
+      "id": "spacex-2026-company-update",
+      "title": "SpaceX Company Update",
+      "date": "2026-08-11",
+      "audio": "spacex-2026-company-update.opus",
+      "audioBytes": 5007826,
+      "durationSec": 1759,
+      "sentenceCount": 162,
+      "languages": [
+        "en",
+        "zh",
+        "fr",
+        "de",
+        "ru",
+        "es"
+      ],
+      "bilingual": true
+    }
+  ]
+}

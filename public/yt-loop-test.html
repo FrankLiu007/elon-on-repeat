@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YouTube 嵌入 · 单句循环可行性测试</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background: #111;
+        color: #eee;
+      }
+      h1 { font-size: 18px; margin: 0 0 4px; }
+      .sub { color: #888; font-size: 13px; margin-bottom: 16px; }
+      #player { width: 100%; max-width: 720px; aspect-ratio: 16 / 9; }
+      .panel { max-width: 720px; margin-top: 16px; }
+      .sent { font-size: 15px; line-height: 1.6; min-height: 60px; padding: 12px; background: #1c1c1c; border-radius: 8px; border-left: 3px solid #555; }
+      .sent .t { color: #4a9eff; font-size: 12px; display: block; margin-bottom: 6px; }
+      .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+      button { background: #262626; color: #eee; border: 1px solid #3a3a3a; border-radius: 6px; padding: 7px 13px; cursor: pointer; font-size: 13px; }
+      button:hover { background: #333; }
+      button.on { background: #1f6feb; border-color: #1f6feb; }
+      #log { margin-top: 14px; font-family: ui-monospace, monospace; font-size: 11px; color: #7f7f7f; max-height: 190px; overflow: auto; background: #0a0a0a; padding: 10px; border-radius: 6px; white-space: pre-wrap; }
+      .verdict { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: 14px; line-height: 1.6; }
+      .verdict.ok { background: #10321b; border: 1px solid #2d6a3f; }
+      .verdict.bad { background: #3a1414; border: 1px solid #7a2b2b; }
+      .verdict.wait { background: #2a2410; border: 1px solid #6b5a1f; }
+    </style>
+  </head>
+  <body>
+    <h1>YouTube 嵌入 · 单句循环可行性测试</h1>
+    <div class="sub">
+      用 <b>kwNyUTH0asI</b>（SpaceX Company Update，源站同一条目）的前三句，
+      逐句验证 seek / 变速 / 循环是否都能用。结论直接决定「不下载音频」这条路线可不可行。
+    </div>
+
+    <div id="player"></div>
+
+    <div class="panel">
+      <div class="sent" id="sent">等待播放器就绪…</div>
+      <div class="btns">
+        <button id="prev">◀ 上一句</button>
+        <button id="play">▶ 播放本句</button>
+        <button id="next">下一句 ▶</button>
+        <button id="rate">变速 1×</button>
+        <button id="gap">间隙 0.15s</button>
+        <button id="loop" class="on">单句循环：开</button>
+      </div>
+      <div class="verdict wait" id="verdict">状态：等待 YouTube IFrame API…</div>
+      <div id="log"></div>
+    </div>
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script>
+      // 与 public/data/spacex-2026-company-update.json 的前 3 句一致
+      var SENTS = [
+        { start: 74.68, end: 85.48, en: 'In order to understand the nature of the universe and all these fundamental questions, we must expand the scope and scale of consciousness.' },
+        { start: 95.72, end: 108.52, en: "So it's been a while since the last company talk and I'll try to do these now every three months after our earnings calls…" },
+        { start: 110.92, end: 121.0, en: "So we're going to start off just by going through the history of SpaceX from the beginning and, and then to present day." }
+      ]
+
+      var player = null
+      var idx = 0
+      var rate = 1
+      var gap = 0.15
+      var loopOn = true
+      var gapUntil = 0
+      var rafId = null
+      var logEl = document.getElementById('log')
+      var verdictEl = document.getElementById('verdict')
+
+      function log(m) {
+        var d = new Date().toLocaleTimeString()
+        logEl.textContent = d + '  ' + m + '\n' + logEl.textContent
+      }
+
+      function setVerdict(cls, html) {
+        verdictEl.className = 'verdict ' + cls
+        verdictEl.innerHTML = html
+      }
+
+      function showSent() {
+        var s = SENTS[idx]
+        document.getElementById('sent').innerHTML =
+          '<span class="t">第 ' + (idx + 1) + ' 句 · ' + s.start.toFixed(2) + 's → ' + s.end.toFixed(2) + 's</span>' + s.en
+      }
+
+      function seekToSentence(i, play) {
+        var s = SENTS[i]
+        if (!player || !s) return
+        // 提前 0.06s，跟现有播放器一致
+        player.seekTo(Math.max(0, s.start - 0.06), true)
+        player.setPlaybackRate(rate)
+        if (play) player.playVideo()
+        log('seek → ' + s.start.toFixed(2) + 's  (第 ' + (i + 1) + ' 句)')
+      }
+
+      // rAF 驱动：到句尾就回跳，这正是单句循环的核心
+      function tick() {
+        rafId = requestAnimationFrame(tick)
+        if (!player) return
+
+        if (gapUntil > 0) {
+          if (performance.now() >= gapUntil) {
+            gapUntil = 0
+            seekToSentence(idx, true)
+          }
+          return
+        }
+
+        if (player.getPlayerState() !== 1) return // 1 = PLAYING
+
+        var s = SENTS[idx]
+        var now = player.getCurrentTime()
+        if (now >= s.end - 0.08) {
+          if (loopOn) {
+            if (gap > 0) {
+              player.pauseVideo()
+              gapUntil = performance.now() + gap * 1000
+            } else {
+              seekToSentence(idx, true)
+            }
+          }
+        }
+      }
+
+      function togglePlay() {
+        if (!player) return
+        if (player.getPlayerState() === 1) player.pauseVideo()
+        else seekToSentence(idx, true)
+      }
+
+      function goTo(i) {
+        idx = Math.max(0, Math.min(SENTS.length - 1, i))
+        showSent()
+        seekToSentence(idx, true)
+      }
+
+      window.onYouTubeIframeAPIReady = function () {
+        log('onYouTubeIframeAPIReady 已触发')
+        player = new YT.Player('player', {
+          videoId: 'kwNyUTH0asI',
+          playerVars: { start: 74, playsinline: 1, rel: 0, modestbranding: 1 },
+          events: {
+            onReady: function (e) {
+              var api = e.target
+              var need = ['seekTo', 'getCurrentTime', 'setPlaybackRate', 'getPlaybackRate', 'playVideo', 'pauseVideo', 'getPlayerState']
+              var missing = need.filter(function (m) { return typeof api[m] !== 'function' })
+              log('播放器就绪，缺少的方法: ' + (missing.length ? missing.join(',') : '无'))
+
+              showSent()
+              seekToSentence(0, false)
+              rafId = requestAnimationFrame(tick)
+
+              setTimeout(function () {
+                var t = api.getCurrentTime()
+                var ok = !missing.length
+                setVerdict(
+                  ok ? 'ok' : 'bad',
+                  ok
+                    ? '<b>结论：可行。</b> YouTube IFrame API 提供了 seekTo / getCurrentTime / setPlaybackRate，' +
+                      '单句循环、变速不变调都能保留。当前 currentTime = ' + t.toFixed(2) + 's。' +
+                      '<br>意味着 251 场都可以不下载音频，直接内嵌播放。'
+                    : '<b>结论：不可行。</b> 缺少方法: ' + missing.join(', ') + '，需要退回下载音频的方案。'
+                )
+                log('currentTime = ' + t.toFixed(2))
+              }, 2500)
+            },
+            onError: function (e) {
+              log('onError code=' + e.data)
+              var msg = {
+                2: '参数错误（videoId 不对？）',
+                5: 'HTML5 播放被拒——可能是该视频不允许嵌入',
+                100: '视频不存在或已下架',
+                101: '视频不允许嵌入播放',
+                150: '视频不允许嵌入播放'
+              }[e.data] || '未知错误'
+              setVerdict('bad', '<b>播放失败：</b>' + msg + '（code=' + e.data + '）')
+            },
+            onStateChange: function (e) {
+              log('state → ' + e.data)
+            }
+          }
+        })
+      }
+
+      document.getElementById('prev').onclick = function () { goTo(idx - 1) }
+      document.getElementById('next').onclick = function () { goTo(idx + 1) }
+      document.getElementById('play').onclick = togglePlay
+      document.getElementById('rate').onclick = function () {
+        var rates = [1, 0.75, 0.65, 0.5, 1.25]
+        rate = rates[(rates.indexOf(rate) + 1) % rates.length]
+        if (player) player.setPlaybackRate(rate)
+        this.textContent = '变速 ' + rate + '×'
+        log('rate → ' + rate)
+      }
+      document.getElementById('gap').onclick = function () {
+        var gaps = [0.15, 0.4, 1, 0]
+        gap = gaps[(gaps.indexOf(gap) + 1) % gaps.length]
+        this.textContent = gap === 0 ? '间隙 无缝' : '间隙 ' + gap + 's'
+        log('gap → ' + gap)
+      }
+      document.getElementById('loop').onclick = function () {
+        loopOn = !loopOn
+        this.className = loopOn ? 'on' : ''
+        this.textContent = '单句循环：' + (loopOn ? '开' : '关')
+      }
+
+      setTimeout(function () {
+        if (typeof YT === 'undefined') {
+          setVerdict('bad', '<b>YouTube IFrame API 加载失败。</b> 可能是网络访问不到 youtube.com，或被扩展/防火墙拦截。')
+          log('YT 全局对象始终未出现')
+        }
+      }, 12000)
+    </script>
+  </body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0d10" />
+
+    <!-- PWA：添加到主屏幕后全屏运行（display: standalone），没有浏览器地址栏 -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <!-- iOS 不读 manifest 里的 icons，只认这一个 link；尺寸固定 180×180 -->
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <!-- iOS 独立模式下把状态栏设成半透明，配合下面的 safe-area 内边距 -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Elon Repeat" />
+    <!-- Android / 桌面浏览器 -->
+    <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <script>
+      // 首屏前置：在 React 挂载前就把主题定下来，避免深色用户看到一闪的白底。
+      // 键名和结构跟 src/storage.ts / src/App.tsx 里的 prefs 保持一致。
+      ;(function () {
+        try {
+          var raw =
+            localStorage.getItem('elon-on-repeat:prefs') ||
+            localStorage.getItem('elon-loop:prefs')
+          var pref = raw ? (JSON.parse(raw) || {}).theme : 'system'
+          var mq = window.matchMedia('(prefers-color-scheme: light)')
+          var light = pref === 'light' || (pref !== 'dark' && mq.matches)
+          document.documentElement.dataset.theme = light ? 'light' : 'dark'
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', light ? '#f6f7f9' : '#0b0d10')
+
+          // 界面语言同上：先把 <html lang> 定下来，避免中文用户看到 lang=zh 之外的默认值。
+          // 语言只影响文案，不影响布局，所以不必在 React 之前处理别的。
+          var ui = raw ? (JSON.parse(raw) || {}).uiLang : null
+          if (ui !== 'zh' && ui !== 'en') {
+            var tags = navigator.languages && navigator.languages.length
+              ? navigator.languages
+              : [navigator.language]
+            ui = String(tags[0] || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en'
+          }
+          document.documentElement.lang = ui === 'zh' ? 'zh-CN' : 'en'
+        } catch (e) {}
+      })()
+    </script>
+    <meta
+      name="description"
+      content="Elon on Repeat —— 把演讲切成一句一句，单句循环的英语精听播放器"
+    />
+    <title>Elon on Repeat</title>
+    <!-- 防止 iOS 把长按字幕当文字选中弹菜单，破坏「点一下暂停」的手感；
+         正文里需要选中复制的地方在 CSS 里单独放行 -->
+    <meta name="format-detection" content="telephone=no" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

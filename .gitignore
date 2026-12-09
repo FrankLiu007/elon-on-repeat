@@ -1,0 +1,23 @@
+# deps
+node_modules/
+
+# build output
+dist/
+
+# 素材管线的工作目录：下载的 yt-dlp、中间 wav 都在这里
+.cache/
+
+# 生成的素材：音频和逐句字幕都不入库（版权 + 体积）
+# 全部音频约 2.2GB；字幕是 Elon Musk Archive 整理的转写 + 五种译文
+# 使用者本地跑 npm run data / npm run audio 自行生成到 public/data/
+public/data/
+
+# 注意：public/demo/ 是例外，故意留着一场演示素材（音频 + 字幕）
+# 取自 SpaceX 在 X 上的官方发布，README「版权与下架」有说明
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

@@ -14,6 +14,28 @@
 /** 「发现新版本」的回调，由界面层挂上去显示提示 */
 type Listener = () => void
 
+/**
+ * 是不是跑在原生安卓壳里。
+ *
+ * 判断依据：本地服务器一定在 127.0.0.1 上，且页面是 http（不是 tauri/asset
+ * 之类自定义协议）。这个判断只用来关掉 PWA 相关的行为，不影响任何播放逻辑。
+ */
+function isNativeShell(): boolean {
+  try {
+    return (
+      window.location.protocol === 'http:' &&
+      (window.location.hostname === '127.0.0.1' ||
+        window.location.hostname === 'localhost') &&
+      // 浏览器里 dev server 也在 127.0.0.1，靠这个区分不出，只能看是否有端口
+      // 之外的特征 —— 这里用 "有没有 SW 的注册脚本" 反推：APK 里没有 sw.js。
+      // 更稳的做法是壳注入一个标记，见下面 __EON_NATIVE。
+      (window as { __EON_NATIVE?: boolean }).__EON_NATIVE === true
+    )
+  } catch {
+    return false
+  }
+}
+
 let waiting: ServiceWorker | null = null
 const listeners = new Set<Listener>()
 
@@ -70,6 +92,9 @@ export function applyUpdate(): void {
 export async function registerSW(): Promise<void> {
   if (!('serviceWorker' in navigator)) return
   if (!import.meta.env.PROD) return
+  // 原生 APK 里素材由 MainActivity 内置的本地 HTTP 服务直读，没有 sw.js，
+  // 再注册只会每次启动打一条 404。更新提示也走不到 —— 安装包本身就是版本。
+  if (isNativeShell()) return
 
   try {
     const reg = await navigator.serviceWorker.register(

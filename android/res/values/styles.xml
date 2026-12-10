@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色主题：启动瞬间的背景色和应用的 #0b0d10 一致，
+         避免冷启动时先闪一下系统白底 -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0b0d10</item>
+        <item name="android:statusBarColor">#0b0d10</item>
+        <item name="android:navigationBarColor">#0b0d10</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

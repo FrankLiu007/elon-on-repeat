@@ -3,6 +3,10 @@ node_modules/
 
 # build output
 dist/
+# 安卓壳的构建产物（class / dex / 打进 APK 的素材副本），只留源码
+android/build/
+*.apk
+*.keystore
 
 # 素材管线的工作目录：下载的 yt-dlp、中间 wav 都在这里
 .cache/

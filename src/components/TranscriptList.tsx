@@ -27,10 +27,57 @@ export function TranscriptList({
 }: Props) {
   const t = useT()
   const activeRef = useRef<HTMLDivElement | null>(null)
+  /** 用户最后一次自己滚动的时间戳 */
+  const lastUserScroll = useRef(0)
+  /** 这次 index 变化是不是用户点出来的 —— 点出来的必须跳过去 */
+  const picked = useRef(false)
 
-  // 当前句滚到视野中间
+  // 用户自己刚翻过就别抢视口：播到下一句时不该把画面硬拽回去。
+  // 只要滚动容器动了就算 —— 页面只有一个滚动容器，在哪滚都是它。
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    const scroller = activeRef.current?.closest<HTMLElement>('.scroll')
+    if (!scroller) return
+    const mark = () => {
+      lastUserScroll.current = Date.now()
+    }
+    scroller.addEventListener('wheel', mark, { passive: true })
+    scroller.addEventListener('touchstart', mark, { passive: true })
+    scroller.addEventListener('touchmove', mark, { passive: true })
+    return () => {
+      scroller.removeEventListener('wheel', mark)
+      scroller.removeEventListener('touchstart', mark)
+      scroller.removeEventListener('touchmove', mark)
+    }
+  }, [])
+
+  const pick = (i: number) => {
+    picked.current = true
+    onPick(i)
+  }
+
+  // 当前句滚到吸顶区下方那段可视范围的中间
+  useEffect(() => {
+    const el = activeRef.current
+    const scroller = el?.closest<HTMLElement>('.scroll')
+    const fromPick = picked.current
+    picked.current = false
+    if (!el || !scroller) return
+    // 播放自动推进时尊重用户刚做的滚动，别打断他正在读的地方
+    if (!fromPick && Date.now() - lastUserScroll.current < 3000) return
+
+    // 吸顶区（当前句 + 参数条）盖住了滚动容器顶部，可视区从它底边算起。
+    // 还没滚到吸顶位置时它就在文档流里的位置，用 rect 底边判断两种情况都对。
+    const stage = scroller.querySelector<HTMLElement>('.stage')
+    const scrollerTop = scroller.getBoundingClientRect().top
+    const stageBottom = stage
+      ? Math.max(0, stage.getBoundingClientRect().bottom - scrollerTop)
+      : 0
+
+    const viewport = scroller.clientHeight - stageBottom
+    const delta = el.getBoundingClientRect().top - scrollerTop
+    const target =
+      scroller.scrollTop + delta - stageBottom - Math.max(0, (viewport - el.offsetHeight) / 2)
+    scroller.scrollTo({ top: Math.max(0, target), behavior: 'smooth' })
   }, [index])
 
   if (!showText) {
@@ -58,7 +105,7 @@ export function TranscriptList({
             <button
               type="button"
               className="line__main"
-              onClick={() => onPick(s.i)}
+              onClick={() => pick(s.i)}
               title={active ? t('replay') : t('playFromHere')}
             >
               {s.speaker && <span className="line__speaker">{s.speaker}</span>}

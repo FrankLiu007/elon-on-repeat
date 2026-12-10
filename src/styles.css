@@ -121,10 +121,63 @@ audio {
 
 /* ---------------------------------------------------------------- media */
 
+/* 播放页整体：头部固定，中间是唯一的滚动容器，播放条固定在最下面。 */
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  /* 滚动条跟字幕区原来那套一致 */
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  padding-bottom: 12px;
+  /* iOS 的橡皮筋只作用在这一层，不会把整页拖走 */
+  overscroll-behavior: contain;
+}
+
+.scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scroll::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 3px;
+}
+
+/* 吸顶区：当前句 + 参数条。
+   它跟着滚动容器一起走，滚到顶就贴住不动，字幕从它下面滑过去。
+   视频不在里面 —— 它排在最前面跟着滚走，把高度让给字幕。 */
+.stage {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  /* 必须有背景：否则字幕行会从吸顶区底下透出来 */
+  background: var(--bg);
+  /* 让渐隐遮住下方滚上来的字幕边缘 */
+  padding-bottom: 8px;
+}
+
+/* 播放条：不参与滚动，常驻底部 */
+.dockbar {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
 .media {
   position: relative;
   flex: 0 0 auto;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+  /* 视频区高度上限：用宽度上限替代 max-height ——
+     max-height 会覆盖 aspect-ratio 算出的高度、把 16:9 的画面拉扁，
+     限宽则比例和画面都不受影响，超宽时左右留黑居中。
+     视频现在跟着一起滚走，但仍然限高：打开时先看到视频 + 下面几行字幕，
+     而不是一整屏视频还得先滑一下才知道有字幕。 */
+  width: 100%;
+  max-width: calc(42vh * 16 / 9);
+  margin-inline: auto;
   border-radius: var(--radius);
   overflow: hidden;
   background: #000;
@@ -384,18 +437,22 @@ audio {
 
 /* ---------------------------------------------------------------- current sentence */
 
+/* ---------------------------------------------------------------- current sentence */
+
 .current {
   position: relative;
   flex: 0 0 auto;
   background: var(--bg-elev);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 18px 44px 18px 20px;
-  min-height: 132px;
+  padding: 12px 40px 12px 16px;
+  /* 只留够一句的高度、不再留大块空白 —— 一屏要多看到几句字幕，
+     长句子自然会把它撑高 */
+  min-height: 92px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 /* 当前句右上角的收藏星标 */
@@ -466,12 +523,75 @@ audio {
 
 /* ---------------------------------------------------------------- controls */
 
+/* 参数条：默认只占一行 —— 左边是模式（最高频的开关），
+   右边一颗摘要按钮，把倍速 / 间隔 / 显示语言收进浮层。
+   原先四行竖排要吃掉近 200px，手机上字幕区被压得只剩一两条。 */
 .controls {
+  position: relative;
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.controls__more {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 62%;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  color: var(--fg-dim);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.controls__more:hover,
+.controls__more--open {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 摘要文字太长时省略，箭头始终留在原位 */
+.controls__summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.controls__caret {
+  flex: 0 0 auto;
+  font-size: 9px;
+  opacity: 0.7;
+}
+
+/* 弹窗渲染到 body 上（React portal）+ fixed 定位。
+   原来它 absolute 挂在参数条里向上展开，被 .scroll 的 overflow: auto 裁掉 ——
+   纯音频时上方没有视频区垫着，弹窗上半截直接不见了。
+   fixed 不受任何祖先 overflow 裁剪，代价是坐标得自己算（见 Controls 里的 place）。 */
+.controls__panel {
+  position: fixed;
+  z-index: 60;
+  width: min(340px, calc(100vw - 16px));
+  /* 视口再矮也不至于把三组选项挤出屏幕 —— 放不下时弹窗自己滚 */
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 0;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
 }
 
 .controls__row {
@@ -594,24 +714,10 @@ audio {
 
 /* ---------------------------------------------------------------- transcript */
 
+/* 字幕列表不再自己滚动 —— 它是一段普通内容，由外层 .scroll 统一滚动。
+   这样整页只有一个滚动世界，手势落在哪都有原生惯性。 */
 .transcript {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
   padding-bottom: 24px;
-  /* 顶部渐隐，提示可滚动 */
-  mask-image: linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 28px), transparent);
-}
-
-.transcript::-webkit-scrollbar {
-  width: 6px;
-}
-
-.transcript::-webkit-scrollbar-thumb {
-  background: var(--line);
-  border-radius: 3px;
 }
 
 .line {
@@ -1227,14 +1333,48 @@ audio {
   }
 }
 
+/**
+ * 矮视口（手机横屏、小窗）：视频 + 当前句 + 参数条全吸顶的话，390px 高的
+ * 横屏里吸顶区就占 198px，字幕只剩两行。这里改成「视频跟着滚走」——
+ * 滚过去之后只有当前句和参数条留在上面。
+ *
+ * `display: contents` 是关键：吸顶元素的 sticky 会被限制在父盒子范围内，
+ * 如果 .stage 还是个有高度的盒子，当前句滚到 .stage 末尾就解脱、跟着一起走，
+ * 吸顶根本不成立。去掉这个盒子后它们直接以 .scroll 为参照，才能一直贴住。
+ */
+@media (orientation: landscape) and (max-height: 560px) {
+  /* 横屏高度只有 390px 上下，吸顶区（当前句 + 参数条）仍嫌高：
+     视频已经跟着滚走了，这里再把当前句压矮一点，并允许长句内部滚动。 */
+  .current {
+    max-height: 22vh;
+    overflow-y: auto;
+  }
+
+  /* 视频限宽，别让它在打开瞬间就占满整个横屏 */
+  .media {
+    max-width: min(100%, calc(38vh * 16 / 9));
+    margin-inline: auto;
+  }
+
+  /* 参数条在横屏下不吸顶：高度实在不够，让位给字幕。
+     倍速 / 间隔是「设一次就不动」的参数，往上滚一下就能改。 */
+  .stage {
+    position: static;
+  }
+}
+
 @media (max-width: 560px) {
   /* 窄屏头部图标多，间距收紧一点，标题才不至于被压成几个字 */
   .head {
     gap: 8px;
   }
-  .current {
-    padding: 14px 40px 14px 16px;
-    min-height: 112px;
+  /* 竖屏手机上 16:9 的视频要吃掉 200px 以上，字幕就没地方了。
+     视频只是听力的辅助，压到 32vh 以内，宁可看得小一点。 */
+  .media {
+    max-width: calc(32vh * 16 / 9);
+  }  .current {
+    padding: 10px 36px 10px 14px;
+    min-height: 78px;
   }
   .current__en {
     font-size: 17px;
@@ -1311,6 +1451,11 @@ audio {
        min-width 比 padding 更保险 —— padding 会被文本长度拉扯出不等宽 */
     min-width: 44px;
     padding: 8px 10px;
+  }
+
+  /* 参数条的摘要按钮：整行只有它一颗，撑到 44px 好按 */
+  .controls__more {
+    min-height: 44px;
   }
 
   /* 倍速档位之间会挤得比较满，窄屏时允许换行而不是压扁 */

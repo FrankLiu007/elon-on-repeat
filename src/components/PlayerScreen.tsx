@@ -185,84 +185,94 @@ export function PlayerScreen({
         />
       </header>
 
-      {/* 设备播不了 Ogg Opus 时占住视频区的位置说清楚原因 ——
-          这里比在播放条上灰掉按钮有用得多：用户看得到「为什么」 */}
-      {audioUnsupported && source === 'local' ? (
-        <div className="media media--none">
-          <p className="warn-strong">{t('audioUnsupported')}</p>
-          <p>{t('audioUnsupportedHint')}</p>
-          <p className="media__hint">{t('audioUnsupportedDevice', { platform: platformHint() })}</p>
-        </div>
-      ) : (
-        media
-      )}
+      {/* 唯一的滚动容器：视频排在最前面跟着一起滚走，当前句 + 参数条吸顶，
+          字幕行从吸顶区下方滚过。整页只有一个滚动世界 —— 手势落在任何地方
+          都是原生滚动（触屏带惯性）。 */}
+      <div className="scroll">
+        {/* 视频不吸顶：滚过去就腾出地方给字幕，想在听的时候看画面往上滑一下 */}
+        {audioUnsupported && source === 'local' ? (
+          <div className="media media--none">
+            <p className="warn-strong">{t('audioUnsupported')}</p>
+            <p>{t('audioUnsupportedHint')}</p>
+            <p className="media__hint">{t('audioUnsupportedDevice', { platform: platformHint() })}</p>
+          </div>
+        ) : (
+          media
+        )}
 
-      {sentence && (
-        <section className="current">
-          <button
-            type="button"
-            className={`current__star${starred ? ' current__star--on' : ''}`}
-            onClick={onToggleFavorite}
-            aria-label={starred ? t('favRemove') : t('favAdd')}
-            aria-pressed={starred}
-            title={starred ? t('favRemoveHint') : t('favAddHint')}
-          >
-            {starred ? '★' : '☆'}
-          </button>
-          {sentence.speaker && <div className="current__speaker">{sentence.speaker}</div>}
-          {showText ? (
-            <>
-              <p className="current__en">{sentence.en}</p>
-              {trText && (
-                <p className="current__tr" lang={transLang ?? undefined}>
-                  {trText}
-                </p>
+        <div className="stage">
+          {sentence && (
+            <section className="current">
+              <button
+                type="button"
+                className={`current__star${starred ? ' current__star--on' : ''}`}
+                onClick={onToggleFavorite}
+                aria-label={starred ? t('favRemove') : t('favAdd')}
+                aria-pressed={starred}
+                title={starred ? t('favRemoveHint') : t('favAddHint')}
+              >
+                {starred ? '★' : '☆'}
+              </button>
+              {sentence.speaker && <div className="current__speaker">{sentence.speaker}</div>}
+              {showText ? (
+                <>
+                  <p className="current__en">{sentence.en}</p>
+                  {trText && (
+                    <p className="current__tr" lang={transLang ?? undefined}>
+                      {trText}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="current__blind">· · ·</p>
               )}
-            </>
-          ) : (
-            <p className="current__blind">· · ·</p>
+            </section>
           )}
-        </section>
-      )}
 
-      <Controls
-        rate={rate}
-        rates={rates}
-        onRate={onRate}
-        mode={mode}
-        onMode={onMode}
-        loopGap={loopGap}
-        onLoopGap={onLoopGap}
-        showText={showText}
-        onToggleText={onToggleText}
-        transLang={transLang}
-        onTransLang={onTransLang}
-        transLangs={transLangs}
-      />
+          <Controls
+            rate={rate}
+            rates={rates}
+            onRate={onRate}
+            mode={mode}
+            onMode={onMode}
+            loopGap={loopGap}
+            onLoopGap={onLoopGap}
+            showText={showText}
+            onToggleText={onToggleText}
+            transLang={transLang}
+            onTransLang={onTransLang}
+            transLangs={transLangs}
+          />
+        </div>
 
-      <PlayerBar
-        playing={playing}
-        disabled={!ready}
-        onToggle={onToggle}
-        onPrev={onPrev}
-        onNext={onNext}
-        onReplay={onReplay}
-        index={index}
-        total={total}
-      />
+        <div className="deck">
+          {errText && <div className="warn">{errText}</div>}
+          <TranscriptList
+            sentences={sentences}
+            index={index}
+            onPick={onPick}
+            showText={showText}
+            transLang={transLang}
+            favoriteIds={favoriteIds}
+            trackId={trackId}
+            onToggleFavorite={onToggleFavoriteSentence}
+          />
+        </div>
+      </div>
 
-      {errText && <div className="warn">{errText}</div>}
-
-      <TranscriptList
-        sentences={sentences}
-        index={index}
-        onPick={onPick}
-        showText={showText}
-        transLang={transLang}
-        favoriteIds={favoriteIds}
-        trackId={trackId}
-        onToggleFavorite={onToggleFavoriteSentence}
-      />
+      {/* 播放条常驻底部：不参与滚动，滚到第 800 句也还在手边 */}
+      <div className="dockbar">
+        <PlayerBar
+          playing={playing}
+          disabled={!ready}
+          onToggle={onToggle}
+          onPrev={onPrev}
+          onNext={onNext}
+          onReplay={onReplay}
+          index={index}
+          total={total}
+        />
+      </div>
     </div>
   )
 }

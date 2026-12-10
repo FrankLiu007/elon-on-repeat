@@ -79,12 +79,16 @@ const ZH = {
   mode: '模式',
   modeSingle: '单句循环',
   modeContinuous: '整篇连播',
+  /** 紧凑控件条上的短标签：一行放得下 */
+  modeSingleShort: '单句',
+  modeContinuousShort: '连播',
   speed: '速度',
   loopGap: '循环间隔',
   gapSeamless: '无缝',
   display: '显示',
   textOn: '文本开',
   blind: '盲听',
+  playOptions: '播放选项',
 
   // ---- 播放条
   prev: '上一句',
@@ -201,12 +205,16 @@ const EN: Record<MsgKey, string> = {
   mode: 'Mode',
   modeSingle: 'Sentence loop',
   modeContinuous: 'Play all',
+  /** short labels for the compact controls bar: fit in one row */
+  modeSingleShort: '1× sentence',
+  modeContinuousShort: 'All',
   speed: 'Speed',
   loopGap: 'Gap',
   gapSeamless: 'None',
   display: 'Text',
   textOn: 'Text on',
   blind: 'Blind',
+  playOptions: 'Playback options',
 
   prev: 'Previous sentence',
   replay: 'Replay this sentence',

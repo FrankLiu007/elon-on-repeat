@@ -152,6 +152,8 @@ Of the 251 talks, **245** got a video id. The remaining 6 come from sources that
 
 - **Sentence loop** — when a sentence ends it jumps back; gap can be "seamless / 0.15s / 0.4s / 1s"
 - **Continuous play** — after a sentence ends it advances to the next one
+- **Compact controls bar** — the player keeps only "sentence loop / play all" plus one button showing the current settings (e.g. `1× · 0.15s · EN`); speed, gap and display language open in a popover. These are "set once, then forget" knobs, so they no longer take permanent screen space and leave several more subtitle lines visible
+- **One scroll for the whole page** — the current sentence and controls bar are a sticky header over the transcript, and the video sits above them scrolling away: scrolling is native across that whole area, gestures work anywhere and touch has real momentum. Scroll up whenever you want to see the video, and while you're just listening the transcript gets all the remaining height. The player bar stays docked at the bottom even at sentence 800. Auto-follow won't yank the view while you're reading (it backs off for 3 s after you scroll), but tapping a sentence always jumps there
 - **Speed** — 0.5× / 0.65× / 0.75× / 1× / 1.25× (local) / 0.5× / 0.75× / 1× / 1.25× / 1.5× (YouTube), speed change without pitch change
 - **Dual audio source** — local audio / YouTube embedded, remembered per talk, switched with one click on the top badge
 - **Multilingual comparison** — English original + one translation, switchable anytime; translation off by default, turn on as needed

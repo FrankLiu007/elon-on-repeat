@@ -19,6 +19,9 @@ public/data/
 # 注意：public/demo/ 是例外，故意留着一场演示素材（音频 + 字幕）
 # 取自 SpaceX 在 X 上的官方发布，README「版权与下架」有说明
 
+# Leah's Diary 的英文学习素材（个人学习用，不入库）
+leah-english/
+
 # os / editor
 .DS_Store
 Thumbs.db

@@ -20,6 +20,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.Locale;
@@ -40,6 +41,13 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final String TAG = "EonRepeat";
+
+    /**
+     * 固定本地端口。WebView 的 localStorage 是按 origin（协议 + 域名 + 端口）隔离的，
+     * 用 ServerSocket(0) 每次随机分配端口，等于每次启动都换一个 origin：
+     * 主题、收藏、进度全都会「记不住」。固定端口才能让这些数据跨启动保留。
+     */
+    private static final int LOCAL_PORT = 18742;
 
     private WebView web;
     private LocalServer server;
@@ -80,7 +88,7 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                final int port = server.start();
+                final int port = server.start(LOCAL_PORT);
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
@@ -88,8 +96,10 @@ public class MainActivity extends Activity {
                             showError("本地服务启动失败");
                             return;
                         }
+                        Log.i(TAG, "页面 origin: http://127.0.0.1:" + port);
                         web.setVisibility(View.VISIBLE);
-                        web.loadUrl("http://127.0.0.1:" + port + "/index.html");                    }
+                        web.loadUrl("http://127.0.0.1:" + port + "/index.html");
+                    }
                 });
             }
         }, "local-server-boot").start();
@@ -169,10 +179,20 @@ public class MainActivity extends Activity {
             this.root = root;
         }
 
-        /** 返回实际端口，失败返回 -1 */
-        int start() {
+        /** 优先绑定固定端口（保住 localStorage origin），被占用时才退回随机端口 */
+        int start(int preferredPort) {
             try {
-                socket = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
+                InetAddress loopback = InetAddress.getByName("127.0.0.1");
+                try {
+                    // 设 SO_REUSEADDR：快速重启时上一轮的 TIME_WAIT 连接不会挡住重绑
+                    ServerSocket ss = new ServerSocket();
+                    ss.setReuseAddress(true);
+                    ss.bind(new InetSocketAddress(loopback, preferredPort), 8);
+                    socket = ss;
+                } catch (IOException e) {
+                    Log.w(TAG, "固定端口 " + preferredPort + " 不可用，退回随机端口", e);
+                    socket = new ServerSocket(0, 8, loopback);
+                }
                 running = true;
                 final ServerSocket ss = socket;
                 Thread t = new Thread(new Runnable() {

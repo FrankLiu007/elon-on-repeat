@@ -11,7 +11,9 @@
     "data:all": "node scripts/fetch-catalog.mjs",
     "yt-ids": "node scripts/fetch-yt-ids.mjs",
     "audio": "node scripts/fetch-audio.mjs",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "yt-learn": "node scripts/yt-learn.mjs",
+    "yt-learn-to-app": "node scripts/yt-learn-to-app.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -22,6 +22,9 @@ public/data/
 # Leah's Diary 的英文学习素材（个人学习用，不入库）
 leah-english/
 
+# 任意 YouTube 视频生成的学习资料（个人学习用，不入库）
+study/
+
 # os / editor
 .DS_Store
 Thumbs.db

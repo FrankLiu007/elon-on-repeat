@@ -238,6 +238,8 @@ npm run audio        # 把音频全下下来
 
 `public/data/` 不存在或为空时会自动回落到 `public/demo/`，所以 clone 下来不跑任何脚本也能打开。
 
+任意 YouTube 英语视频也可以做成学习资料，见下面「任意 YouTube 视频 → 学习资料」。
+
 想批量把音频下到本地（离线听、细档倍速），跑：
 
 ```bash
@@ -323,6 +325,56 @@ public/data/
 ```
 
 索引是**合并式**写入的：每次只更新本次生成的条目，已有的其它条目保留。
+
+---
+
+## 任意 YouTube 视频 → 学习资料
+
+看到一条喜欢的英语视频时，不必再手搓下载、切句、翻译。把链接交给本仓库的 AI agent skill，或自己跑同一套管线即可。
+
+默认译文是中文。播放器前端不用改：产物会写成现有的 `Track` JSON。
+
+### 用 Claude Code
+
+在本仓库打开 Claude Code，直接说，例如：
+
+> 把 https://www.youtube.com/watch?v=VIDEO_ID 做成英语学习资料，翻译成中文，并导入播放器。
+
+Skill 在 [`.claude/skills/yt-learn/SKILL.md`](.claude/skills/yt-learn/SKILL.md)。它会校验链接、跑管线、导入播放器，并汇报产物路径。
+
+### 手动命令
+
+```bash
+node scripts/yt-learn.mjs "https://www.youtube.com/watch?v=VIDEO_ID" --lang=zh
+node scripts/yt-learn-to-app.mjs --id=yt-VIDEO_ID
+```
+
+也可以：
+
+```bash
+npm run yt-learn -- "https://youtu.be/VIDEO_ID" --lang=zh
+npm run yt-learn-to-app -- --id=yt-VIDEO_ID
+```
+
+常用参数：
+
+```bash
+node scripts/yt-learn.mjs "<url>" --no-audio          # 只要字幕和学习资料
+node scripts/yt-learn.mjs "<url>" --skip-translate    # 先出英文句
+node scripts/yt-learn.mjs "<url>" --lang=fr           # 译成法语等
+node scripts/yt-learn.mjs "<url>" --force             # 已有产物也重做
+node scripts/yt-learn-to-app.mjs --id=yt-VIDEO_ID --push   # 导入后推到 Android
+```
+
+产物在 `study/<videoId>/`（不入库）：`audio.opus`、按句英文字幕、译文、`study.md`、`track.json`。导入后播放器读 `public/data/yt-<videoId>.json`。
+
+### 依赖
+
+- **`yt-dlp`**、**`ffmpeg`**：下载音频、转码、抓字幕
+- **`claude` CLI 已登录**：翻译复用本机登录态，不需要另配 API Key
+- 能访问 `youtube.com`
+
+某一步失败时可以重跑：已完成的下载和切句会跳过，只补缺失阶段。
 
 ---
 
@@ -424,7 +476,11 @@ elon-on-repeat/
 │   ├── fetch-catalog.mjs       # 批量抓取（可断点续传）
 │   ├── fetch-yt-ids.mjs        # 补 YouTube 视频 id（内嵌播放用）
 │   ├── fetch-audio.mjs         # 下载音频 + 转码（可断点续传）
-│   └── fix-timings.mjs         # 只清洗已有文件的时间戳，不重新抓
+│   ├── fix-timings.mjs         # 只清洗已有文件的时间戳，不重新抓
+│   ├── yt-core.mjs             # YouTube 下载 / 字幕解析公共核心
+│   ├── yt-learn.mjs            # 任意视频 → 学习资料
+│   ├── yt-translate.mjs        # Claude CLI 批量翻译
+│   └── yt-learn-to-app.mjs     # 学习资料导入播放器
 ├── public/data/                # 生成的素材（会被原样拷进 dist）
 └── src/
     ├── App.tsx                 # 列表/播放两个视图 + 持久化

@@ -220,6 +220,8 @@ npm run preview
 ```
 
 Requires Node `^20.19.0 || >=22.12.0` (Vite 8's requirement). Build output references assets with relative paths (`base: './'`), so it can be dropped into any static directory and opened directly.
+
+Any YouTube English video can also be turned into study material — see “Any YouTube video → study material” below.
 ---
 
 ## Making new material
@@ -290,6 +292,56 @@ public/data/
 ```
 
 The index is written **incrementally**: each run only updates the entries generated this time; existing entries are preserved.
+
+---
+
+## Any YouTube video → study material
+
+When you find an English video you like, you no longer have to download, split, and translate by hand. Hand the link to this repo’s AI agent skill, or run the same pipeline yourself.
+
+The default translation language is Chinese. The player frontend does not need changes: output is written as the existing `Track` JSON.
+
+### With Claude Code
+
+Open Claude Code in this repo and say, for example:
+
+> Turn https://www.youtube.com/watch?v=VIDEO_ID into English study material, translate it into Chinese, and import it into the player.
+
+The skill lives at [`.claude/skills/yt-learn/SKILL.md`](.claude/skills/yt-learn/SKILL.md). It validates the link, runs the pipeline, imports into the player, and reports the output paths.
+
+### Manual commands
+
+```bash
+node scripts/yt-learn.mjs "https://www.youtube.com/watch?v=VIDEO_ID" --lang=zh
+node scripts/yt-learn-to-app.mjs --id=yt-VIDEO_ID
+```
+
+Or:
+
+```bash
+npm run yt-learn -- "https://youtu.be/VIDEO_ID" --lang=zh
+npm run yt-learn-to-app -- --id=yt-VIDEO_ID
+```
+
+Common flags:
+
+```bash
+node scripts/yt-learn.mjs "<url>" --no-audio          # subtitles and study notes only
+node scripts/yt-learn.mjs "<url>" --skip-translate    # English sentences first
+node scripts/yt-learn.mjs "<url>" --lang=fr           # translate into French, etc.
+node scripts/yt-learn.mjs "<url>" --force             # rebuild even if outputs exist
+node scripts/yt-learn-to-app.mjs --id=yt-VIDEO_ID --push   # import, then push to Android
+```
+
+Outputs land in `study/<videoId>/` (not committed): `audio.opus`, sentence-level English subtitles, translations, `study.md`, and `track.json`. After import the player reads `public/data/yt-<videoId>.json`.
+
+### Dependencies
+
+- **`yt-dlp`** and **`ffmpeg`**: download audio, transcode, fetch subtitles
+- **`claude` CLI, already logged in**: translation reuses the local session; no extra API key
+- Network access to `youtube.com`
+
+If a step fails, re-run the same command: finished download and sentence-splitting are skipped, and only the missing stage is filled in.
 
 ---
 
@@ -390,7 +442,11 @@ elon-on-repeat/
 │   ├── fetch-catalog.mjs       # batch fetch (resumable)
 │   ├── fetch-yt-ids.mjs        # fill YouTube video ids (for embedded playback)
 │   ├── fetch-audio.mjs         # download audio + transcode (resumable)
-│   └── fix-timings.mjs         # clean up timestamps of existing files only, no re-fetch
+│   ├── fix-timings.mjs         # clean up timestamps of existing files only, no re-fetch
+│   ├── yt-core.mjs             # shared YouTube download / subtitle parsing
+│   ├── yt-learn.mjs            # any video → study material
+│   ├── yt-translate.mjs        # Claude CLI batch translation
+│   └── yt-learn-to-app.mjs     # import study material into the player
 ├── public/data/                # generated material (copied into dist as-is)
 └── src/
     ├── App.tsx                 # list / player views + persistence

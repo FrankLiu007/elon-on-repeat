@@ -5,7 +5,7 @@
  * 产物放在 leah-english/（不入库）：
  *   leah-english/index.json          清单：标题、id、时长、音频/字幕文件名
  *   leah-english/<id>.opus           单声道 48kHz Opus 32kbps（适合精听、体积小）
- *   leah-english/<id>.en.srt         按句整理的英文字幕（SRT）
+ *   leah-english/<id>.en.srt         按完整句整理的英文字幕（SRT）
  *   leah-english/<id>.en.json        逐句时间戳 + 文本（方便自制学习材料）
  *
  * 原始下载中间文件放在 .cache/leah/，可断点续传。
@@ -21,6 +21,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
+import { groupSentences } from './leah-sentences.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const OUT_DIR = path.join(ROOT, 'leah-english')
@@ -158,13 +159,16 @@ function fmtSrtTime(sec) {
 }
 
 /**
- * YouTube 自动字幕是 rolling captions：每条 cue 第一行是上一句，最后一行是
- * 「上一句 + 本句新增」的完整文本。取第一行作 prev、最后一行作 full，
- * 如果 full 以 prev 开头，去掉前缀就是干净完整的本句。
+ * YouTube 自动字幕是 rolling captions：
+ *   - 正常滚动：第一行是「上一句」，末行是「上一句 + 本句新增」，
+ *     紧挨着前面那条 10ms 提示也是「上一句」；用前缀差取新增部分即可。
+ *   - 停顿后重开：空白 cue 之后会先给一条 10ms 提示，内容是「本句前半截」，
+ *     下一块末行仍是「前半截 + 后半截」。此时前面的空白 cue 很长，
+ *     要把前半截拼回来并把起点移到提示处，否则连播会把空白段重播一遍。
  */
-function parseAutoVtt(text) {
+export function parseAutoVtt(text) {
   const blocks = text.replace(/\r\n/g, '\n').split(/\n\s*\n/)
-  const out = []
+  const parsed = []
   for (const block of blocks) {
     const lines = block.split('\n').map((l) => l.trim()).filter(Boolean)
     const tl = lines.findIndex((l) => l.includes('-->'))
@@ -173,28 +177,56 @@ function parseAutoVtt(text) {
     const start = parseVttTime(a)
     const end = parseVttTime(b)
     if (start == null || end == null) continue
-    // 10ms 的占位 cue（滚动提示）丢掉
-    if (end - start < 0.05) continue
     const payload = lines.slice(tl + 1).filter((l) => !/^Kind:|^Language:|^WEBVTT/.test(l))
+    parsed.push({ start, end, payload })
+  }
+
+  const toPlain = (line) => line.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+  const tidy = (s) => s.replace(/\s+([,.!?;:])/g, '$1').replace(/\s+/g, ' ').trim()
+
+  const out = []
+  for (let idx = 0; idx < parsed.length; idx++) {
+    const { start, end, payload } = parsed[idx]
+    // 10ms 的占位 cue（滚动提示）丢掉，但留着给下一块判前缀 / 补句首
+    if (end - start < 0.05) continue
     if (!payload.length) continue
 
-    const toPlain = (line) => line.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
     const full = toPlain(payload[payload.length - 1])
     const prev = payload.length > 1 ? toPlain(payload[0]) : ''
+    const bridge = parsed[idx - 1]
+    const hasBridge =
+      bridge &&
+      bridge.end - bridge.start <= 0.011 &&
+      Math.abs(start - bridge.end) <= 0.011 &&
+      bridge.payload.length === 1 &&
+      !/<\d+:\d+:\d+\.\d+>/.test(bridge.payload[0])
+    // 空白 cue 持续 > 0.4s 说明是停顿后重开，10ms 提示里是本句前半截；
+    // 正常滚动前一条 10ms 提示只有 0.01s，里面是上一句。
+    const prevBlank = idx >= 2 ? parsed[idx - 2] : null
+    const afterPause =
+      hasBridge && prevBlank && !prevBlank.payload.length && prevBlank.end - prevBlank.start > 0.4
+    const bridgeText = hasBridge ? tidy(toPlain(bridge.payload[0]).replace(/^>>\s*/, '')) : ''
+
     let clean = full
+    let cueStart = start
     if (prev && full.startsWith(prev)) {
       const suffix = full.slice(prev.length).trim()
       if (suffix) clean = suffix
     } else {
-      // 兜底：从逐词时间戳行里取最后一条 cue 的文本
       const timed = payload.filter((l) => /<\d+:\d+:\d+\.\d+>/.test(l))
       if (timed.length) clean = toPlain(timed[timed.length - 1])
     }
+    // 停顿后重开：第一行是本句前半截（10ms 提示），末行是后半截；
+    // 前半截不能丢，拼回本句并把起点移到 10ms 提示处
+    if (afterPause && bridgeText) {
+      clean = tidy(`${bridgeText} ${clean}`)
+      cueStart = bridge.start
+    }
     // 中文行没有时间戳，过滤掉纯非 ASCII 的残留
     if (!clean || !/[\x20-\x7E]/.test(clean)) continue
-    clean = clean.replace(/\s+([,.!?;:])/g, '$1').replace(/\s+/g, ' ').trim()
+    clean = tidy(clean)
     if (!clean) continue
-    out.push({ start, end, text: clean })
+    out.push({ start: cueStart, end, text: clean })
   }
 
   // 合并连续重复的句（自动字幕有时会重复上一句）
@@ -244,7 +276,8 @@ async function fetchSubtitles(url, workDir, id) {
           .filter((f) => f.startsWith(`${id}.`) && /\.(vtt|srt)$/.test(f))
         if (!files.length) continue
         const raw = await fs.readFile(path.join(workDir, files[0]), 'utf8')
-        const cues = files[0].endsWith('.srt') ? parseSrt(raw) : parseAutoVtt(raw)
+        const rolling = files[0].endsWith('.srt') ? parseSrt(raw) : parseAutoVtt(raw)
+        const cues = groupSentences(rolling)
         if (!cues.length) continue
         return {
           cues,

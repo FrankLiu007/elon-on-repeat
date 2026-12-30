@@ -44,16 +44,25 @@ export function usePlayer({
   const rafRef = useRef<number | null>(null)
 
   /** 播放某一句 */
-  const playSentence = useCallback((i: number, opts?: { restart?: boolean }) => {
+  const playSentence = useCallback((i: number, opts?: { restart?: boolean; continueFrom?: number }) => {
     const audio = audioRef.current
     const t = trackRef.current
     if (!audio || !t) return
     const s = t.sentences[i]
     if (!s) return
 
-    const target = Math.max(0, s.start - PRE_ROLL)
-    // 同一句重播时也强制重置，保证循环一致
-    if (opts?.restart || Math.abs(audio.currentTime - target) > 0.25) {
+    let target = Math.max(0, s.start - PRE_ROLL)
+    // 连播且音频仍在流畅前进时，不强制回跳：
+    // 相邻句在音轨上几乎无缝相接，seek 回 PRE_ROLL 会重播句尾并触发安卓 WebView
+    // Ogg Opus 解码器缓冲刷新，导致「首尾重复 / 一顿一顿」。
+    const seamless =
+      opts?.continueFrom != null &&
+      i === opts.continueFrom + 1 &&
+      !audio.paused &&
+      audio.currentTime >= target - 0.25 &&
+      audio.currentTime <= s.start + 0.35
+    // 同一句重播时也强制重置，保证循环一致；切换句子时只在需要时才 seek
+    if (!seamless && (opts?.restart || Math.abs(audio.currentTime - target) > 0.25)) {
       // 音轨可能比源站短（YouTube 版本被剪过），seek 超出范围会报错
       const dur = Number.isFinite(audio.duration) ? audio.duration : Infinity
       audio.currentTime = Math.min(target, Math.max(0, dur - 0.1))
@@ -145,7 +154,7 @@ export function usePlayer({
           // 连播
           if (st.index + 1 < t.sentences.length) {
             setIndex(st.index + 1)
-            playSentence(st.index + 1, { restart: true })
+            playSentence(st.index + 1, { restart: true, continueFrom: st.index })
           } else {
             audio.pause()
             setPlaying(false)
